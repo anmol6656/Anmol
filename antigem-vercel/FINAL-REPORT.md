@@ -25,7 +25,10 @@
 - List projects and deployments.
 - List sandboxes and snapshots.
 - Create named sandboxes.
-- Stop/delete, snapshot creation, command execution, file transfer, public-port management and live desktop operations are not included in this release.
+- Execute commands in a sandbox session.
+- Create snapshots and delete snapshots.
+- Permanently delete a named sandbox with explicit confirmation.
+- Stop/resume, file transfer, public-port lifecycle management and live desktop operations are not included in this release.
 
 ## Security note
 AntiGem documents chrome.storage.local as durable per-plugin storage. The token is stored there and redacted from tool output. Setup is performed through an MCP tool argument, so configure credentials only in a trusted local AntiGem session. Do not paste credentials into public chats or commit them to source control.
