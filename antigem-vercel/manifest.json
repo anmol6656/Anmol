@@ -2,7 +2,248 @@
   "manifest_version": 3,
   "id": "antigem-vercel",
   "name": "Vercel Control & Sandbox Manager",
-  "version": "1.0.0",
-  "description": "Skill for managing Vercel projects, deployments and Vercel Sandboxes with secure credential handling, including resource configuration, command execution, ports, snapshots and lifecycle operations.",
-  "icon": "icon.svg"
+  "version": "2.0.0",
+  "description": "API-backed Vercel project, deployment, sandbox and snapshot tools for AntiGem.",
+  "icon": "icon.svg",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "mcp_tools": [
+    {
+      "name": "vercel_save_token",
+      "description": "Store and validate a Vercel API token locally. The token is never returned.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vercel_connection_status",
+      "description": "Check Vercel API authentication status.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vercel_list_projects",
+      "description": "List Vercel projects.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "from": {
+            "type": "integer"
+          },
+          "search": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vercel_list_deployments",
+      "description": "List Vercel deployments.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "production",
+              "preview"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vercel_list_sandboxes",
+      "description": "List named Vercel Sandboxes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "status": {
+            "type": "string"
+          },
+          "namePrefix": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vercel_create_sandbox",
+      "description": "Create a named Vercel Sandbox. Memory must equal vCPU × 2048 MB.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "architecture": {
+            "type": "string",
+            "enum": [
+              "x86_64",
+              "arm64"
+            ]
+          },
+          "resources": {
+            "type": "object",
+            "properties": {
+              "vcpus": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "memory": {
+                "type": "integer",
+                "minimum": 2048
+              }
+            },
+            "required": [
+              "vcpus",
+              "memory"
+            ],
+            "additionalProperties": false
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": 1000
+          },
+          "persistent": {
+            "type": "boolean"
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1024,
+              "maximum": 65535
+            },
+            "maxItems": 15
+          },
+          "image": {
+            "type": "string"
+          },
+          "source": {
+            "type": "object"
+          },
+          "tags": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "projectId",
+          "resources"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "vercel_list_snapshots",
+      "description": "List Vercel Sandbox snapshots.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
 }
