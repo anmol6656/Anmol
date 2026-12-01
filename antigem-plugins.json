@@ -1,0 +1,13 @@
+{
+  "name": "Anmol AntiGem Plugins",
+  "plugins": [
+    {
+      "path": "antigem-vercel",
+      "id": "antigem-vercel",
+      "name": "Vercel Control & Sandbox Manager",
+      "version": "1.0.0",
+      "description": "Manage Vercel projects, deployments and Vercel Sandboxes. Create, inspect, run commands, expose ports, snapshot, stop and delete sandboxes using authorized Vercel tools or CLI.",
+      "icon": "icon.svg"
+    }
+  ]
+}
