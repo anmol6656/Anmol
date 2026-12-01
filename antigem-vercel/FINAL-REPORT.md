@@ -1,37 +1,31 @@
-# Vercel AntiGem Plugin — Final Report
+# AntiGem Vercel Plugin — v2.0.0
 
-**Repository:** https://github.com/anmol6656/Anmol  
-**Registry:** https://github.com/anmol6656/Anmol/blob/main/antigem-plugins.json  
-**Plugin manifest:** https://github.com/anmol6656/Anmol/blob/main/antigem-vercel/manifest.json  
-**Main skill:** https://github.com/anmol6656/Anmol/blob/main/antigem-vercel/skills/antigem-vercel.md
+## Release status
+- Added a Manifest V3 background worker with real MCP tools.
+- Added local credential storage and an authentication check.
+- Added Vercel API tools for projects, deployments, named sandboxes, sandbox creation and snapshots.
+- Added sandbox resource validation (vCPU/memory relationship).
+- No API token is included in this repository.
 
-## Completed
+## Files
+- antigem-vercel/manifest.json: v2.0.0 manifest and MCP tool schemas.
+- antigem-vercel/worker.js: Vercel REST API client and tool dispatcher.
+- antigem-vercel/skills/antigem-vercel.md: setup and usage instructions.
 
-- Added the AntiGem plugin registry file at the repository root.
-- Added the `antigem-vercel` plugin folder.
-- Added a Manifest V3 plugin manifest (version 1.0.0).
-- Added an SVG icon.
-- Added the main Vercel management skill, covering projects, deployments, sandbox lifecycle, command execution, ports, snapshots, credential safety, and verification.
-- Verified the registry and manifest structure against the public `SantoshKurmi/antigem_plugins` reference repository. The registry uses the same `name` + `plugins[]` structure; the plugin manifest uses `manifest_version: 3`.
+## Setup in AntiGem
+1. Update/install the plugin package from this repository.
+2. Enable the plugin.
+3. Add its MCP connection under MCP settings → Custom AntiGem Plugin MCP.
+4. Call vercel_connection_status.
+5. Configure a fresh token using vercel_save_token. Do not reuse a token exposed in chat or repository history.
+6. Call vercel_connection_status again to verify authentication.
 
-## Not completed / not verified
+## Current tool coverage
+- Connection status and token configuration.
+- List projects and deployments.
+- List sandboxes and snapshots.
+- Create named sandboxes.
+- Stop/delete, snapshot creation, command execution, file transfer, public-port management and live desktop operations are not included in this release.
 
-- The plugin has **not** been installed or discovered inside the AntiGem app. Add this repository under **Settings → Custom AntiGem Plugins → Repositories**, then refresh the plugin list.
-- This is a **skills-only plugin package**. It does not implement a new Vercel MCP server or create Vercel API tools by itself. Sandbox actions require AntiGem to have access to a working Vercel integration or an authenticated Vercel CLI/SDK runtime.
-- No Vercel Sandbox was created as part of this repository task.
-- No Vercel deployment URL was created. This repository contains plugin metadata and skill files, not a deployable web application.
-- Public port/noVNC behavior has not been implemented or tested in AntiGem.
-
-## Install
-
-In AntiGem, open **Settings → Custom AntiGem Plugins → Repositories** and add:
-
-`https://github.com/anmol6656/Anmol`
-
-Then refresh the plugin list and install **Vercel Control & Sandbox Manager** if it appears.
-
-## Validation basis
-
-The registry and manifest were read back from the GitHub repository after commit. Their structure was compared with the public AntiGem plugin reference at https://github.com/SantoshKurmi/antigem_plugins and its `rea/manifest.json`.
-
-**Status:** Repository files committed and read-back verified. AntiGem installation, live Vercel sandbox operations, and deployment are pending external app/runtime verification.
+## Security note
+AntiGem documents chrome.storage.local as durable per-plugin storage. The token is stored there and redacted from tool output. Setup is performed through an MCP tool argument, so configure credentials only in a trusted local AntiGem session. Do not paste credentials into public chats or commit them to source control.
