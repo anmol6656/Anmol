@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "id": "antigem-vercel",
+  "name": "Vercel Control & Sandbox Manager",
+  "version": "1.0.0",
+  "description": "Skill for managing Vercel projects, deployments and Vercel Sandboxes with secure credential handling, including resource configuration, command execution, ports, snapshots and lifecycle operations.",
+  "icon": "icon.svg"
+}
