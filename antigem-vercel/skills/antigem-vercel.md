@@ -21,6 +21,10 @@ This plugin provides real Vercel REST API tools through its background worker.
 - vercel_list_sandboxes: list named sandboxes.
 - vercel_create_sandbox: create a named sandbox.
 - vercel_list_snapshots: list snapshots.
+- vercel_run_sandbox_command: execute commands in a sandbox session.
+- vercel_create_snapshot: snapshot a sandbox session.
+- vercel_delete_sandbox: permanently delete a named sandbox after confirmation.
+- vercel_delete_snapshot: permanently delete a snapshot after confirmation.
 
 ## Sandbox resource validation
 - vCPU must be 1 or an even positive integer.
@@ -32,5 +36,5 @@ This plugin provides real Vercel REST API tools through its background worker.
 ## Safety
 - Never print, echo, log, or include the token in tool results.
 - Never hardcode credentials in this repository.
-- Ask for explicit confirmation before destructive actions. This release does not implement delete/stop operations.
+- Ask for explicit confirmation before destructive actions. Delete operations require confirm=true and this release does not implement stop/resume or public-port lifecycle management.
 - Report API errors and returned status faithfully; never invent success or URLs.
