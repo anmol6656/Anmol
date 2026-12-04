@@ -98,10 +98,21 @@ async function api(path,opt={}){
 }
 
 const MAX_NATIVE_TRANSFER_BYTES=25*1024*1024;
-function safeArchivePath(p){
-  const s=String(p||'').replace(/^\.\/+/,'');
-  if(!s||s.startsWith('/')||s.includes('\\')||s.split('/').some(x=>!x||x==='.'||x==='..')||/[\0\r\n]/.test(s))
-    throw Error('remotePath must be a safe relative path without .. segments.');
+function safeRemoteDir(p){
+  const s=String(p||'/vercel').replace(/\\/+$/,'')||'/';
+  if(!s.startsWith('/')||s.includes('\\\\')||/[\\0\\r\\n]/.test(s)||s.split('/').some((x,i)=>i>0&&(!x||x==='.'||x==='..')))
+    throw Error('remoteDir must be an absolute normalized directory path without . or .. segments.');
+  return s;
+}
+function safeArchivePath(p,remoteDir){
+  let s=String(p||'').replace(/^\\.\\/+/, '');
+  if(s.startsWith('/')){
+    const prefix=remoteDir==='/'?'/':remoteDir+'/';
+    if(!s.startsWith(prefix))throw Error('Absolute remotePath must be inside remoteDir ('+remoteDir+'). Use a relative filename or a full path under that directory.');
+    s=s.slice(prefix.length);
+  }
+  if(!s||s.includes('\\\\')||s.split('/').some(x=>!x||x==='.'||x==='..')||/[\\0\\r\\n]/.test(s))
+    throw Error('remotePath must be a safe relative path (or an absolute path inside remoteDir); path segments . and .. are not allowed.');
   const enc=new TextEncoder().encode(s);
   if(enc.length>255)throw Error('remotePath is too long for a portable tar archive (255 UTF-8 bytes max).');
   return s;
@@ -146,11 +157,36 @@ function makeTar(entries){
   let offset=0;for(const c of chunks){out.set(c,offset);offset+=c.length;}
   return out;
 }
-async function gzipBytes(bytes){
-  if(typeof CompressionStream==='undefined')throw Error('This AntiGem runtime does not support CompressionStream; update AntiGem to a newer version.');
-  const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+// Portable gzip encoder using DEFLATE stored blocks. It avoids CompressionStream,
+// Blob streams and other newer Web APIs so older Android WebViews remain supported.
+function crc32(bytes){
+  let crc=0xffffffff;
+  for(let i=0;i<bytes.length;i++){
+    crc^=bytes[i];
+    for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+  }
+  return (crc^0xffffffff)>>>0;
 }
+function gzipStored(bytes){
+  const blockCount=Math.max(1,Math.ceil(bytes.length/65535));
+  const out=new Uint8Array(10+bytes.length+blockCount*5+8);
+  let p=0;
+  out.set([0x1f,0x8b,0x08,0x00,0,0,0,0,0,0xff],p);p+=10;
+  if(bytes.length===0){out[p++]=1;out[p++]=0;out[p++]=0;out[p++]=255;out[p++]=255;}
+  for(let off=0;off<bytes.length;){
+    const len=Math.min(65535,bytes.length-off),final=off+len===bytes.length;
+    out[p++]=final?1:0;
+    out[p++]=len&255;out[p++]=(len>>>8)&255;
+    const inv=(~len)&0xffff;
+    out[p++]=inv&255;out[p++]=(inv>>>8)&255;
+    out.set(bytes.subarray(off,off+len),p);p+=len;off+=len;
+  }
+  const crc=crc32(bytes),size=bytes.length>>>0;
+  for(let i=0;i<4;i++)out[p++]=(crc>>>(8*i))&255;
+  for(let i=0;i<4;i++)out[p++]=(size>>>(8*i))&255;
+  return out;
+}
+async function gzipBytes(bytes){return gzipStored(bytes);}
 async function apiBinary(path,opt={}){
   const {vercelToken}=await chrome.storage.local.get('vercelToken');
   if(!vercelToken)throw Error('No token configured. Use vercel_save_token.');
@@ -502,7 +538,7 @@ async function run(name,a){
   if(name==='vercel_upload_local_files'){
     if(!a.sessionId)throw Error('sessionId is required.');
     if(!Array.isArray(a.files)||a.files.length<1||a.files.length>20)throw Error('files must contain 1-20 local files.');
-    const entries=[];let total=0;
+    const remoteDir=safeRemoteDir(a.remoteDir||'/vercel');\n    const entries=[];let total=0;
     for(const f of a.files){
       if(!f||typeof f.localPath!=='string'||!f.localPath)throw Error('Each file needs localPath.');
       const stat=await chrome.antigem.stat({path:f.localPath});
@@ -514,7 +550,7 @@ async function run(name,a){
       const bytes=b64ToBytes(encoded);
       if(bytes.length!==Number(stat.size))throw Error('File changed while being read: '+f.localPath);
       const fallback=f.localPath.split('/').filter(Boolean).pop()||'upload.bin';
-      entries.push({path:safeArchivePath(f.remotePath||fallback),bytes});
+      entries.push({path:safeArchivePath(f.remotePath||fallback,remoteDir),bytes});
     }
     const tar=makeTar(entries),gz=await gzipBytes(tar);
     const remoteDir=String(a.remoteDir||'/vercel');
@@ -523,7 +559,7 @@ async function run(name,a){
     await apiBinary('/v2/sandboxes/sessions/'+encodeURIComponent(a.sessionId)+'/fs/write'+(q?'?'+q:''),{
       method:'POST',headers:{'Content-Type':'application/gzip','xCwd':remoteDir},body:gz
     });
-    return {ok:true,files:entries.map(e=>e.path),fileCount:entries.length,bytes:total,compressedBytes:gz.length,remoteDir,transfer:'single gzipped tar request'};
+    return {ok:true,files:entries.map(e=>e.path),fileCount:entries.length,bytes:total,compressedBytes:gz.length,remoteDir,transfer:'single gzip-compressed tar request',compression:'DEFLATE stored blocks (works without CompressionStream)'};
   }
   if(name==='vercel_download_local_file'){
     if(!a.sessionId||!a.remotePath||!a.localPath)throw Error('sessionId, remotePath and localPath are required.');
