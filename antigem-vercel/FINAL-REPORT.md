@@ -45,3 +45,9 @@ Download:
 - The token is never returned in tool output.
 - Public share deployments require explicit confirmation and should be deleted after use.
 - Arbitrary sandbox command execution is powerful: use only on sandboxes you own and review commands before running destructive operations.
+
+## Verification performed
+- Worker parses successfully with JavaScript syntax validation.
+- Gzip output has the expected gzip magic header; the compatibility encoder no longer references `CompressionStream`.
+- Path checks accept the reported `/vercel/...source..zip` absolute path and its relative equivalent, while rejecting traversal (`../`) paths.
+- These are static/local checks only. A real upload still needs to be exercised inside the user's AntiGem runtime with the actual local file and a valid Vercel session; this repository change does not claim that remote end-to-end test has run.
