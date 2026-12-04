@@ -5,8 +5,8 @@
       "path": "antigem-vercel",
       "id": "antigem-vercel",
       "name": "Vercel Control & Sandbox Manager",
-      "version": "2.0.0",
-      "description": "API-backed Vercel projects, deployments, named sandbox creation and snapshot management for AntiGem.",
+      "version": "3.2.0",
+      "description": "Vercel API control plus fast native file transfer between Android local storage and Vercel Sandboxes.",
       "icon": "icon.svg"
     }
   ]
