@@ -46,7 +46,7 @@ This plugin provides real Vercel REST API tools through its background worker.
 - `vercel_screenshot` with `fullPage: true` uses a 10000px-tall viewport — an approximation, not true DOM full-page capture.
 - `vercel_download_file` and screenshots refuse files larger than 5 MB; use `vercel_read_file` or `vercel_run_sandbox_command` for larger text files. `vercel_share_file` also caps inline content at 5 MB; share a tar.gz instead for larger sets.
 - A `vercel_share_file` URL is public to anyone who has it. The tool now requires `confirmPublic: true` after explicit user approval; its deployment persists until `vercel_delete_deployment` removes it. Never publish secrets.
-- Native file transfer uses AntiGem's `antigemFiles` API and Vercel's binary filesystem endpoints, avoiding repeated shell/base64 chunks. It is limited to 25 MiB per batch and supports up to 20 files.
+- Native file transfer uses AntiGem's `antigemFiles` API and Vercel's binary filesystem endpoints, avoiding repeated shell/base64 chunks. It is limited to 25 MiB per batch and supports up to 20 files. Upload compression uses a built-in standards-compliant gzip/DEFLATE stored-block encoder, so older Android WebViews do not need `CompressionStream`. `remotePath` may be relative to `remoteDir`, or absolute when it is already inside `remoteDir`; absolute paths outside that directory and `.`/`..` path segments are rejected.
 - API requests retry transient network failures, 429 and 5xx responses (honoring `Retry-After`).
 
 ## Safety
