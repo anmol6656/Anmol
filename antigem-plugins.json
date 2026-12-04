@@ -5,8 +5,8 @@
       "path": "antigem-vercel",
       "id": "antigem-vercel",
       "name": "Vercel Control & Sandbox Manager",
-      "version": "3.2.0",
-      "description": "Vercel API control plus fast native file transfer between Android local storage and Vercel Sandboxes.",
+      "version": "3.3.0",
+      "description": "Vercel API control plus compatible native Android file transfer to and from Vercel Sandboxes.",
       "icon": "icon.svg"
     }
   ]
