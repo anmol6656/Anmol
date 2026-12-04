@@ -99,19 +99,19 @@ async function api(path,opt={}){
 
 const MAX_NATIVE_TRANSFER_BYTES=25*1024*1024;
 function safeRemoteDir(p){
-  const s=String(p||'/vercel').replace(/\\/+$/,'')||'/';
-  if(!s.startsWith('/')||s.includes('\\\\')||/[\\0\\r\\n]/.test(s)||s.split('/').some((x,i)=>i>0&&(!x||x==='.'||x==='..')))
+  const s=String(p||'/vercel').replace(/\/+$/,'')||'/';
+  if(!s.startsWith('/')||s.includes('\\')||/[\0\r\n]/.test(s)||s.split('/').some((x,i)=>i>0&&(!x||x==='.'||x==='..')))
     throw Error('remoteDir must be an absolute normalized directory path without . or .. segments.');
   return s;
 }
 function safeArchivePath(p,remoteDir){
-  let s=String(p||'').replace(/^\\.\\/+/, '');
+  let s=String(p||'').replace(/^\.\/+/, '');
   if(s.startsWith('/')){
     const prefix=remoteDir==='/'?'/':remoteDir+'/';
     if(!s.startsWith(prefix))throw Error('Absolute remotePath must be inside remoteDir ('+remoteDir+'). Use a relative filename or a full path under that directory.');
     s=s.slice(prefix.length);
   }
-  if(!s||s.includes('\\\\')||s.split('/').some(x=>!x||x==='.'||x==='..')||/[\\0\\r\\n]/.test(s))
+  if(!s||s.includes('\\')||s.split('/').some(x=>!x||x==='.'||x==='..')||/[\0\r\n]/.test(s))
     throw Error('remotePath must be a safe relative path (or an absolute path inside remoteDir); path segments . and .. are not allowed.');
   const enc=new TextEncoder().encode(s);
   if(enc.length>255)throw Error('remotePath is too long for a portable tar archive (255 UTF-8 bytes max).');
@@ -538,7 +538,8 @@ async function run(name,a){
   if(name==='vercel_upload_local_files'){
     if(!a.sessionId)throw Error('sessionId is required.');
     if(!Array.isArray(a.files)||a.files.length<1||a.files.length>20)throw Error('files must contain 1-20 local files.');
-    const remoteDir=safeRemoteDir(a.remoteDir||'/vercel');\n    const entries=[];let total=0;
+    const remoteDir=safeRemoteDir(a.remoteDir||'/vercel');
+    const entries=[];let total=0;
     for(const f of a.files){
       if(!f||typeof f.localPath!=='string'||!f.localPath)throw Error('Each file needs localPath.');
       const stat=await chrome.antigem.stat({path:f.localPath});
@@ -553,8 +554,6 @@ async function run(name,a){
       entries.push({path:safeArchivePath(f.remotePath||fallback,remoteDir),bytes});
     }
     const tar=makeTar(entries),gz=await gzipBytes(tar);
-    const remoteDir=String(a.remoteDir||'/vercel');
-    if(!remoteDir.startsWith('/')||/[\r\n\0]/.test(remoteDir))throw Error('remoteDir must be an absolute safe directory path.');
     const q=qs({teamId:await team(a),slug:a.slug});
     await apiBinary('/v2/sandboxes/sessions/'+encodeURIComponent(a.sessionId)+'/fs/write'+(q?'?'+q:''),{
       method:'POST',headers:{'Content-Type':'application/gzip','xCwd':remoteDir},body:gz
