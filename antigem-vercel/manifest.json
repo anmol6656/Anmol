@@ -1,24 +1,323 @@
 {
-  "manifest_version": 3,
-  "id": "antigem-vercel",
-  "name": "Vercel Control & Sandbox Manager",
-  "version": "2.0.0",
-  "description": "API-backed Vercel project, deployment, sandbox and snapshot tools for AntiGem.",
-  "icon": "icon.svg",
-  "permissions": [
-    "storage"
-  ],
   "background": {
     "service_worker": "worker.js"
   },
+  "description": "API-backed Vercel project, deployment, sandbox, desktop control, screenshot and file tools for AntiGem.",
+  "icon": "icon.svg",
+  "id": "antigem-vercel",
+  "manifest_version": 3,
   "mcp_tools": [
     {
-      "name": "vercel_save_token",
       "description": "Store and validate a Vercel API token locally. The token is never returned.",
       "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
           "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
+      "name": "vercel_save_token"
+    },
+    {
+      "description": "Set the default team and/or project used by Vercel tools. Values are stored locally.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "vercel_set_defaults"
+    },
+    {
+      "description": "Check Vercel API authentication status.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "vercel_connection_status"
+    },
+    {
+      "description": "List Vercel projects.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "integer"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "search": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "vercel_list_projects"
+    },
+    {
+      "description": "List Vercel deployments.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "target": {
+            "enum": [
+              "production",
+              "preview"
+            ],
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "vercel_list_deployments"
+    },
+    {
+      "description": "List named Vercel Sandboxes.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "namePrefix": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "vercel_list_sandboxes"
+    },
+    {
+      "description": "Create a named Vercel Sandbox. Memory must equal vCPU × 2048 MB.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "architecture": {
+            "enum": [
+              "amd64",
+              "arm64",
+              "x86_64"
+            ],
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "persistent": {
+            "type": "boolean"
+          },
+          "ports": {
+            "items": {
+              "maximum": 65535,
+              "minimum": 1024,
+              "type": "integer"
+            },
+            "maxItems": 15,
+            "type": "array"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "resources": {
+            "additionalProperties": false,
+            "properties": {
+              "memory": {
+                "minimum": 2048,
+                "type": "integer"
+              },
+              "vcpus": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "vcpus",
+              "memory"
+            ],
+            "type": "object"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "env": {
+            "type": "object"
+          },
+          "source": {
+            "type": "object"
+          },
+          "tags": {
+            "type": "object"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "timeout": {
+            "maximum": 2700000,
+            "minimum": 1000,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "resources"
+        ],
+        "type": "object"
+      },
+      "name": "vercel_create_sandbox"
+    },
+    {
+      "description": "List Vercel Sandbox snapshots (API limit is 50 per page).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "vercel_list_snapshots"
+    },
+    {
+      "description": "Execute a command in a Vercel Sandbox session.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "command": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "timeout": {
+            "minimum": 1000,
+            "type": "integer"
+          },
+          "wait": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sessionId",
+          "command"
+        ],
+        "type": "object"
+      },
+      "name": "vercel_run_sandbox_command"
+    },
+    {
+      "description": "Create a snapshot from a Vercel Sandbox session.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "expiration": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "slug": {
             "type": "string"
           },
           "teamId": {
@@ -26,82 +325,157 @@
           }
         },
         "required": [
-          "token"
+          "sessionId"
         ],
-        "additionalProperties": false
-      }
+        "type": "object"
+      },
+      "name": "vercel_create_snapshot"
     },
     {
-      "name": "vercel_connection_status",
-      "description": "Check Vercel API authentication status.",
+      "description": "Permanently delete a named Vercel Sandbox. Requires confirm=true. Set deleteOrphanSnapshots=true to also delete its orphaned snapshots.",
       "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "vercel_list_projects",
-      "description": "List Vercel projects.",
-      "inputSchema": {
-        "type": "object",
+        "additionalProperties": false,
         "properties": {
-          "teamId": {
+          "confirm": {
+            "type": "boolean"
+          },
+          "deleteOrphanSnapshots": {
+            "type": "boolean"
+          },
+          "name": {
             "type": "string"
           },
-          "limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 100
-          },
-          "from": {
-            "type": "integer"
-          },
-          "search": {
+          "project": {
             "type": "string"
-          }
-        },
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "vercel_list_deployments",
-      "description": "List Vercel deployments.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
+          },
           "projectId": {
             "type": "string"
           },
-          "project": {
+          "slug": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "name": "vercel_delete_sandbox"
+    },
+    {
+      "description": "Permanently delete a Vercel Sandbox snapshot. Requires confirm=true.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "snapshotId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshotId",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "name": "vercel_delete_snapshot"
+    },
+    {
+      "name": "vercel_extend_sandbox_timeout",
+      "description": "Extend a running Vercel Sandbox session timeout by the given duration in ms.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
             "type": "string"
           },
           "teamId": {
             "type": "string"
           },
-          "target": {
-            "type": "string",
-            "enum": [
-              "production",
-              "preview"
-            ]
+          "slug": {
+            "type": "string"
           },
-          "limit": {
+          "duration": {
             "type": "integer",
-            "minimum": 1,
-            "maximum": 100
+            "minimum": 1000
           }
         },
-        "additionalProperties": false
+        "required": [
+          "sessionId"
+        ]
       }
     },
     {
-      "name": "vercel_list_sandboxes",
-      "description": "List named Vercel Sandboxes.",
+      "name": "vercel_stop_sandbox",
+      "description": "Stop a running Vercel Sandbox session. This cannot be undone.",
       "inputSchema": {
         "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      }
+    },
+    {
+      "name": "vercel_get_session",
+      "description": "Get a Vercel Sandbox session by ID.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      }
+    },
+    {
+      "name": "vercel_list_sessions",
+      "description": "List Vercel Sandbox sessions, optionally filtered by project and sandbox.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
         "properties": {
           "project": {
+            "type": "string"
+          },
+          "sandbox": {
+            "type": "string"
+          },
+          "sandboxId": {
             "type": "string"
           },
           "teamId": {
@@ -114,27 +488,56 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 100
-          },
-          "status": {
-            "type": "string"
-          },
-          "namePrefix": {
-            "type": "string"
           },
           "cursor": {
             "type": "string"
           }
         },
-        "additionalProperties": false
+        "required": []
       }
     },
     {
-      "name": "vercel_create_sandbox",
-      "description": "Create a named Vercel Sandbox. Memory must equal vCPU × 2048 MB.",
+      "name": "vercel_get_sandbox",
+      "description": "Get a named Vercel Sandbox, including routes and current session.",
       "inputSchema": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "name": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "resume": {
+            "type": "boolean"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "vercel_resume_sandbox",
+      "description": "Resume a stopped named Vercel Sandbox from its most recent snapshot.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "project": {
             "type": "string"
           },
           "projectId": {
@@ -145,16 +548,39 @@
           },
           "slug": {
             "type": "string"
-          },
-          "region": {
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "vercel_fork_sandbox",
+      "description": "Fork a named Vercel Sandbox into a new one, copying its config and snapshot.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
             "type": "string"
           },
-          "architecture": {
-            "type": "string",
-            "enum": [
-              "x86_64",
-              "arm64"
-            ]
+          "newName": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "timeout": {
+            "type": "integer",
+            "maximum": 2700000,
+            "minimum": 1000
+          },
+          "persistent": {
+            "type": "boolean"
           },
           "resources": {
             "type": "object",
@@ -171,15 +597,10 @@
             "required": [
               "vcpus",
               "memory"
-            ],
-            "additionalProperties": false
+            ]
           },
-          "timeout": {
-            "type": "integer",
-            "minimum": 1000
-          },
-          "persistent": {
-            "type": "boolean"
+          "region": {
+            "type": "string"
           },
           "ports": {
             "type": "array",
@@ -190,34 +611,101 @@
             },
             "maxItems": 15
           },
+          "tags": {
+            "type": "object"
+          },
+          "env": {
+            "type": "object"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "vercel_create_desktop_sandbox",
+      "description": "Create a named Vercel Sandbox preloaded with the screen-relay desktop image and VNC/noVNC ports.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "resources": {
+            "type": "object",
+            "properties": {
+              "vcpus": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "memory": {
+                "type": "integer",
+                "minimum": 2048
+              }
+            },
+            "required": [
+              "vcpus",
+              "memory"
+            ]
+          },
+          "region": {
+            "type": "string"
+          },
+          "timeout": {
+            "type": "integer",
+            "maximum": 2700000,
+            "minimum": 1000
+          },
+          "persistent": {
+            "type": "boolean"
+          },
           "image": {
             "type": "string"
           },
-          "source": {
-            "type": "object"
+          "ports": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1024,
+              "maximum": 65535
+            },
+            "maxItems": 15
           },
           "tags": {
             "type": "object"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
           }
         },
         "required": [
           "name",
-          "projectId",
           "resources"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
     {
-      "name": "vercel_list_snapshots",
-      "description": "List Vercel Sandbox snapshots.",
+      "name": "vercel_screenshot",
+      "description": "Capture a screenshot in a sandbox and return it as an image. Supply url for headless Chrome, or omit it for the desktop/X display. fullPage uses a 10000px-tall viewport (approximate full-page capture).",
       "inputSchema": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
-          "project": {
-            "type": "string"
-          },
-          "name": {
+          "sessionId": {
             "type": "string"
           },
           "teamId": {
@@ -226,47 +714,389 @@
           "slug": {
             "type": "string"
           },
-          "limit": {
+          "url": {
+            "type": "string"
+          },
+          "fullPage": {
+            "type": "boolean"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 100
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 100
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpeg"
+            ]
+          },
+          "quality": {
             "type": "integer",
             "minimum": 1,
             "maximum": 100
           },
-          "cursor": {
+          "path": {
             "type": "string"
           },
-          "sortOrder": {
-            "type": "string",
-            "enum": [
-              "asc",
-              "desc"
-            ]
+          "display": {
+            "type": "string"
           }
         },
-        "additionalProperties": false
+        "required": [
+          "sessionId"
+        ]
       }
     },
     {
-      "name": "vercel_run_sandbox_command",
-      "description": "Execute a command in a Vercel Sandbox session.",
+      "name": "vercel_desktop_setup",
+      "description": "Install xdotool, ImageMagick, Xvfb and start an X display in the sandbox.",
       "inputSchema": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
           "sessionId": {
             "type": "string"
           },
-          "command": {
+          "teamId": {
             "type": "string"
           },
-          "args": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "slug": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      }
+    },
+    {
+      "name": "vercel_desktop_mouse",
+      "description": "Control the sandbox desktop mouse: move, click, doubleclick, down/up, drag or scroll. Scroll uses direction up/down (buttons 4/5), not button.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "move",
+              "click",
+              "doubleclick",
+              "mousedown",
+              "mouseup",
+              "drag",
+              "scroll"
+            ]
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "x2": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y2": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "button": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "direction": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "type": "string"
+          },
+          "display": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "vercel_desktop_keyboard",
+      "description": "Type text or press a key/combo on the sandbox desktop.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "type",
+              "key",
+              "press",
+              "hotkey"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "vercel_write_file",
+      "description": "Write a UTF-8 text file in the sandbox (parent directories are created; large content is chunked and verified).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "path",
+          "content"
+        ]
+      }
+    },
+    {
+      "name": "vercel_read_file",
+      "description": "Read a whole UTF-8 text file from the sandbox (up to 5 MB; no 1500-char output truncation).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "vercel_upload_file",
+      "description": "Upload a file to the sandbox as UTF-8 text or base64 (large files are chunked and verified).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "encoding": {
+            "type": "string",
+            "enum": [
+              "utf8",
+              "base64"
+            ]
+          },
+          "cwd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "path",
+          "content"
+        ]
+      }
+    },
+    {
+      "name": "vercel_download_file",
+      "description": "Download a file from the sandbox as base64, or as an MCP image with asImage=true.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "asImage": {
+            "type": "boolean"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "vercel_share_file",
+      "description": "Publish a file (text or base64) to a temporary public HTTPS URL via a Vercel static deployment. Returns the URL, deploymentId and sha256; remove it with vercel_delete_deployment.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "encoding": {
+            "type": "string",
+            "enum": [
+              "utf8",
+              "base64"
+            ]
+          },
+          "file": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "production"
+            ]
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      }
+    },
+    {
+      "name": "vercel_fetch_url",
+      "description": "Download a public URL into a sandbox with one curl command. Optional sha256 verification and tar extraction. This is the fast way to move a shared file into a sandbox.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
           },
           "cwd": {
             "type": "string"
           },
-          "wait": {
+          "sha256": {
+            "type": "string"
+          },
+          "extract": {
             "type": "boolean"
           },
           "timeout": {
@@ -282,44 +1112,22 @@
         },
         "required": [
           "sessionId",
-          "command"
-        ],
-        "additionalProperties": false
+          "url",
+          "path"
+        ]
       }
     },
     {
-      "name": "vercel_create_snapshot",
-      "description": "Create a snapshot from a Vercel Sandbox session.",
+      "name": "vercel_delete_deployment",
+      "description": "Delete a Vercel deployment (used to remove a temporary share). Requires confirm=true.",
       "inputSchema": {
         "type": "object",
+        "additionalProperties": false,
         "properties": {
-          "sessionId": {
+          "deploymentId": {
             "type": "string"
           },
-          "expiration": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "teamId": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "sessionId"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "vercel_delete_sandbox",
-      "description": "Permanently delete a named Vercel Sandbox. Requires confirm=true.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "name": {
+          "url": {
             "type": "string"
           },
           "confirm": {
@@ -333,37 +1141,14 @@
           }
         },
         "required": [
-          "name",
           "confirm"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "vercel_delete_snapshot",
-      "description": "Permanently delete a Vercel Sandbox snapshot. Requires confirm=true.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "snapshotId": {
-            "type": "string"
-          },
-          "confirm": {
-            "type": "boolean"
-          },
-          "teamId": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "snapshotId",
-          "confirm"
-        ],
-        "additionalProperties": false
+        ]
       }
     }
-  ]
+  ],
+  "name": "Vercel Control & Sandbox Manager",
+  "permissions": [
+    "storage"
+  ],
+  "version": "3.1.0"
 }
