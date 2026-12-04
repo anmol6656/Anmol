@@ -2,7 +2,7 @@
   "background": {
     "service_worker": "worker.js"
   },
-  "description": "API-backed Vercel project, deployment, sandbox, desktop control, screenshot and file tools for AntiGem.",
+  "description": "Vercel API control plus fast native file transfer between Android local storage and Vercel Sandboxes.",
   "icon": "icon.svg",
   "id": "antigem-vercel",
   "manifest_version": 3,
@@ -1067,10 +1067,15 @@
           },
           "slug": {
             "type": "string"
+          },
+          "confirmPublic": {
+            "type": "boolean",
+            "description": "Must be true only after the user explicitly approves public URL sharing."
           }
         },
         "required": [
-          "content"
+          "content",
+          "confirmPublic"
         ]
       }
     },
@@ -1144,11 +1149,91 @@
           "confirm"
         ]
       }
+    },
+    {
+      "name": "vercel_upload_local_files",
+      "description": "Fast native upload of 1-20 local Android files to a Vercel Sandbox using one gzipped tar request (25 MiB combined limit).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "remoteDir": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "localPath": {
+                  "type": "string"
+                },
+                "remotePath": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "localPath"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sessionId",
+          "files"
+        ]
+      }
+    },
+    {
+      "name": "vercel_download_local_file",
+      "description": "Download a binary file from a Vercel Sandbox directly to Android local storage (25 MiB limit).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "remotePath": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "localPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "remotePath",
+          "localPath"
+        ]
+      }
     }
   ],
   "name": "Vercel Control & Sandbox Manager",
   "permissions": [
-    "storage"
+    "storage",
+    "antigemFiles"
   ],
-  "version": "3.1.0"
+  "version": "3.2.0"
 }
