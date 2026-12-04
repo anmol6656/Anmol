@@ -96,6 +96,89 @@ async function api(path,opt={}){
   }
   throw last;
 }
+
+const MAX_NATIVE_TRANSFER_BYTES=25*1024*1024;
+function safeArchivePath(p){
+  const s=String(p||'').replace(/^\.\/+/,'');
+  if(!s||s.startsWith('/')||s.includes('\\')||s.split('/').some(x=>!x||x==='.'||x==='..')||/[\0\r\n]/.test(s))
+    throw Error('remotePath must be a safe relative path without .. segments.');
+  const enc=new TextEncoder().encode(s);
+  if(enc.length>255)throw Error('remotePath is too long for a portable tar archive (255 UTF-8 bytes max).');
+  return s;
+}
+function tarField(view,offset,length,value){
+  const b=new TextEncoder().encode(String(value));
+  if(b.length>length)throw Error('Tar header field is too long.');
+  view.set(b.subarray(0,length),offset);
+}
+function tarOctal(view,offset,length,value){
+  const s=Math.max(0,Number(value)||0).toString(8).padStart(length-1,'0')+'\0';
+  tarField(view,offset,length,s);
+}
+function makeTar(entries){
+  const chunks=[];
+  for(const entry of entries){
+    const name=entry.path;
+    const encoded=new TextEncoder().encode(name);
+    let shortName=name,prefix='';
+    if(encoded.length>100){
+      const split=name.lastIndexOf('/');
+      if(split<1)throw Error('A remote filename is longer than the tar name limit.');
+      prefix=name.slice(0,split);shortName=name.slice(split+1);
+      if(new TextEncoder().encode(shortName).length>100||new TextEncoder().encode(prefix).length>155)
+        throw Error('A remote file path is too long for a portable tar archive.');
+    }
+    const h=new Uint8Array(512),v=new DataView(h.buffer);
+    tarField(h,0,100,shortName);
+    tarOctal(h,100,8,0o644);tarOctal(h,108,8,0);tarOctal(h,116,8,0);
+    tarOctal(h,124,12,entry.bytes.length);tarOctal(h,136,12,Math.floor(Date.now()/1000));
+    h.fill(32,148,156);h[156]=48;
+    tarField(h,257,6,'ustar\0');tarField(h,263,2,'00');
+    if(prefix)tarField(h,345,155,prefix);
+    let sum=0;for(const x of h)sum+=x;
+    tarField(h,148,8,sum.toString(8).padStart(6,'0')+'\0 ');
+    chunks.push(h,entry.bytes);
+    const pad=(512-(entry.bytes.length%512))%512;
+    if(pad)chunks.push(new Uint8Array(pad));
+  }
+  chunks.push(new Uint8Array(1024));
+  const total=chunks.reduce((n,x)=>n+x.length,0),out=new Uint8Array(total);
+  let offset=0;for(const c of chunks){out.set(c,offset);offset+=c.length;}
+  return out;
+}
+async function gzipBytes(bytes){
+  if(typeof CompressionStream==='undefined')throw Error('This AntiGem runtime does not support CompressionStream; update AntiGem to a newer version.');
+  const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function apiBinary(path,opt={}){
+  const {vercelToken}=await chrome.storage.local.get('vercelToken');
+  if(!vercelToken)throw Error('No token configured. Use vercel_save_token.');
+  const headers={Authorization:'Bearer '+vercelToken,...(opt.headers||{})};
+  let last;
+  for(let attempt=0;attempt<4;attempt++){
+    try{
+      const r=await fetch(API+path,{method:opt.method||'GET',headers,body:opt.body});
+      if(!r.ok){
+        const raw=await r.text();let d={};
+        try{d=raw?JSON.parse(raw):{};}catch{d={message:raw.slice(0,1000)};}
+        const e=Object.assign(Error(d?.error?.message||d?.message||r.statusText),{status:r.status});
+        if((r.status===429||r.status>=500)&&attempt<3){
+          const seconds=Number(r.headers.get('retry-after'));
+          await sleep(Number.isFinite(seconds)&&seconds>0?Math.min(seconds,30)*1000:400*(attempt+1));
+          continue;
+        }
+        throw e;
+      }
+      return new Uint8Array(await r.arrayBuffer());
+    }catch(e){
+      last=e;if(e&&e.status)throw e;
+      if(attempt<3)await sleep(300*(attempt+1));
+    }
+  }
+  throw last;
+}
+
 async function team(args){
   const saved=await chrome.storage.local.get('vercelTeamId');
   return args.teamId||saved.vercelTeamId;
@@ -373,6 +456,7 @@ async function run(name,a){
     return {content:[{type:'text',text:JSON.stringify({ok:true,...meta,approxBytes:b64Bytes(data)})},{type:'image',data:data,mimeType:mime}]};
   }
   if(name==='vercel_share_file'){
+    if(a.confirmPublic!==true)throw Error('Public sharing requires confirmPublic=true after the user approves making this file accessible by URL.');
     if(!a||typeof a.content!=='string')throw Error('content is required (text, or base64 when encoding="base64").');
     const bytes=b64ToBytes(a.encoding==='base64'?a.content:b64enc(a.content));
     if(!bytes.length)throw Error('content must not be empty.');
@@ -415,10 +499,48 @@ async function run(name,a){
     const q=qs({teamId:await team(a),slug:a.slug,url:a.url});
     return api('/v13/deployments/'+encodeURIComponent(id)+(q?'?'+q:''),{method:'DELETE'});
   }
+  if(name==='vercel_upload_local_files'){
+    if(!a.sessionId)throw Error('sessionId is required.');
+    if(!Array.isArray(a.files)||a.files.length<1||a.files.length>20)throw Error('files must contain 1-20 local files.');
+    const entries=[];let total=0;
+    for(const f of a.files){
+      if(!f||typeof f.localPath!=='string'||!f.localPath)throw Error('Each file needs localPath.');
+      const stat=await chrome.antigem.stat({path:f.localPath});
+      if(!stat.isFile)throw Error('Not a regular file: '+f.localPath);
+      if(!Number.isFinite(Number(stat.size))||stat.size<0)throw Error('Could not determine file size: '+f.localPath);
+      total+=Number(stat.size);
+      if(total>MAX_NATIVE_TRANSFER_BYTES)throw Error('Combined upload limit is 25 MiB. Split the files into smaller batches.');
+      const encoded=await chrome.antigem.readFile({path:f.localPath,encoding:'base64'});
+      const bytes=b64ToBytes(encoded);
+      if(bytes.length!==Number(stat.size))throw Error('File changed while being read: '+f.localPath);
+      const fallback=f.localPath.split('/').filter(Boolean).pop()||'upload.bin';
+      entries.push({path:safeArchivePath(f.remotePath||fallback),bytes});
+    }
+    const tar=makeTar(entries),gz=await gzipBytes(tar);
+    const remoteDir=String(a.remoteDir||'/vercel');
+    if(!remoteDir.startsWith('/')||/[\r\n\0]/.test(remoteDir))throw Error('remoteDir must be an absolute safe directory path.');
+    const q=qs({teamId:await team(a),slug:a.slug});
+    await apiBinary('/v2/sandboxes/sessions/'+encodeURIComponent(a.sessionId)+'/fs/write'+(q?'?'+q:''),{
+      method:'POST',headers:{'Content-Type':'application/gzip','xCwd':remoteDir},body:gz
+    });
+    return {ok:true,files:entries.map(e=>e.path),fileCount:entries.length,bytes:total,compressedBytes:gz.length,remoteDir,transfer:'single gzipped tar request'};
+  }
+  if(name==='vercel_download_local_file'){
+    if(!a.sessionId||!a.remotePath||!a.localPath)throw Error('sessionId, remotePath and localPath are required.');
+    const q=qs({teamId:await team(a),slug:a.slug});
+    const body=JSON.stringify({cwd:a.cwd||'/vercel',path:a.remotePath});
+    const bytes=await apiBinary('/v2/sandboxes/sessions/'+encodeURIComponent(a.sessionId)+'/fs/read'+(q?'?'+q:''),{
+      method:'POST',headers:{'Content-Type':'application/json'},body
+    });
+    if(bytes.length>MAX_NATIVE_TRANSFER_BYTES)throw Error('Download exceeds the 25 MiB local transfer limit.');
+    const saved=await chrome.antigem.writeFile({path:a.localPath,data:bytesToB64(bytes),encoding:'base64'});
+    return {ok:true,remotePath:a.remotePath,localPath:saved.path||a.localPath,bytes:bytes.length,sha256:await sha256Hex(bytes)};
+  }
   if(name==='vercel_write_file'||name==='vercel_upload_file'){
     if(!a.sessionId)throw Error('sessionId is required.');
     if(!a.path||typeof a.content!=='string')throw Error('path and content are required.');
     const bytes=b64ToBytes(a.encoding==='base64'?a.content:b64enc(a.content));
+    if(bytes.length>5*1024*1024)throw Error('Legacy content upload is limited to 5 MiB. Use vercel_upload_local_files for faster native file transfer.');
     const cwd=a.cwd||'/vercel',timeout=a.timeout||30000;
     // Vercel caps argv at ~128 KB and command output at ~1500 chars: write bounded
     // chunks and verify the final size with a separate short command.
