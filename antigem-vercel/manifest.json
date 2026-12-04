@@ -1152,7 +1152,7 @@
     },
     {
       "name": "vercel_upload_local_files",
-      "description": "Fast native upload of 1-20 local Android files to a Vercel Sandbox using one gzipped tar request (25 MiB combined limit).",
+      "description": "Fast native upload of 1-20 local Android files to a Vercel Sandbox using one gzip-compressed tar request (25 MiB combined). Works on older WebViews without CompressionStream. remotePath can be relative to remoteDir or an absolute path inside it.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1235,5 +1235,5 @@
     "storage",
     "antigemFiles"
   ],
-  "version": "3.2.0"
+  "version": "3.3.0"
 }
