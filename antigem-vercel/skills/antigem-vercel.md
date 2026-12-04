@@ -3,14 +3,14 @@ name: Vercel Control and Sandbox Manager
 description: Use the Vercel REST API tools in this plugin to inspect projects, deployments, sandboxes, snapshots, control a desktop with mouse/keyboard, capture screenshots, and transfer files.
 ---
 
-# Vercel Control & Sandbox Manager v3.0.0
+# Vercel Control & Sandbox Manager v3.2.0
 
 This plugin provides real Vercel REST API tools through its background worker.
 
 ## First-time setup
 - Call `vercel_connection_status`.
 - If not connected, configure a fresh Vercel API token with `vercel_save_token`. Never use a token pasted into a public chat, source file, GitHub repository or log.
-- The token is stored in this plugin's local `chrome.storage.local` and is not returned by the tool.
+- The token is stored in this plugin's `chrome.storage.local` and is not returned by the tool. AntiGem's documented API does not promise OS-keystore encryption; treat local plugin storage as sensitive, use a narrowly scoped token, and revoke it if exposed.
 - Revoke any token exposed in chat or other logs and create a replacement.
 - `vercel_save_token` accepts optional `teamId` and `projectId`, which become defaults.
 - Change defaults later with `vercel_set_defaults`. `vercel_connection_status` reports both defaults.
@@ -23,7 +23,7 @@ This plugin provides real Vercel REST API tools through its background worker.
 - Execution: `vercel_run_sandbox_command` (full shell string or executable + args, cwd defaults to `/vercel`; pass `wait: false` to return without waiting; `output` is collected from the API log stream).
 - Desktop control: `vercel_desktop_setup`, `vercel_desktop_mouse` (move/click/doubleclick/down/up/drag/scroll), `vercel_desktop_keyboard` (type/key/press/hotkey).
 - Screenshots: `vercel_screenshot` returns an MCP image block. Supply `url` for headless Chrome, or omit it to capture the X desktop.
-- Files: `vercel_write_file`, `vercel_read_file`, `vercel_upload_file`, `vercel_download_file` (`asImage: true` returns an image block).
+- Files: `vercel_upload_local_files` (fast native Android → sandbox binary upload, 1-20 files, 25 MiB combined), `vercel_download_local_file` (sandbox → Android local storage, 25 MiB), plus `vercel_write_file`, `vercel_read_file`, `vercel_upload_file`, `vercel_download_file` for inline text/base64 and images.
 - Fast file delivery: `vercel_share_file` (publish a file to a public URL), `vercel_fetch_url` (curl it into a sandbox in one call), `vercel_delete_deployment` (remove the temporary share). See the `antigem-file-share` skill for the full workflow.
 - Snapshots: `vercel_create_snapshot`, `vercel_delete_snapshot` (already-expired snapshots are skipped, not reported as an error).
 
@@ -45,7 +45,8 @@ This plugin provides real Vercel REST API tools through its background worker.
 - `vercel_desktop_mouse` with `action: "scroll"` uses `direction: "up"|"down"` (xdotool buttons 4/5); `button` is for clicks/drags. `drag` requires `x2` and `y2`.
 - `vercel_screenshot` with `fullPage: true` uses a 10000px-tall viewport — an approximation, not true DOM full-page capture.
 - `vercel_download_file` and screenshots refuse files larger than 5 MB; use `vercel_read_file` or `vercel_run_sandbox_command` for larger text files. `vercel_share_file` also caps inline content at 5 MB; share a tar.gz instead for larger sets.
-- A `vercel_share_file` URL is public to anyone who has it, and its deployment persists until `vercel_delete_deployment` removes it. Always clean up and never publish secrets.
+- A `vercel_share_file` URL is public to anyone who has it. The tool now requires `confirmPublic: true` after explicit user approval; its deployment persists until `vercel_delete_deployment` removes it. Never publish secrets.
+- Native file transfer uses AntiGem's `antigemFiles` API and Vercel's binary filesystem endpoints, avoiding repeated shell/base64 chunks. It is limited to 25 MiB per batch and supports up to 20 files.
 - API requests retry transient network failures, 429 and 5xx responses (honoring `Retry-After`).
 
 ## Safety
