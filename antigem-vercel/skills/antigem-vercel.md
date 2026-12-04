@@ -3,7 +3,7 @@ name: Vercel Control and Sandbox Manager
 description: Use the Vercel REST API tools in this plugin to inspect projects, deployments, sandboxes, snapshots, control a desktop with mouse/keyboard, capture screenshots, and transfer files.
 ---
 
-# Vercel Control & Sandbox Manager v3.2.0
+# Vercel Control & Sandbox Manager v3.3.0
 
 This plugin provides real Vercel REST API tools through its background worker.
 
